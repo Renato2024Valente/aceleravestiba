@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Vestibular — Óptica, Termodinâmica e Estática (3º EM)</title>
+  <meta name="description" content="Jogo de perguntas e respostas em 5 fases para o 3º ano: Óptica, Termodinâmica e Estática. Formato vestibular com feedback imediato e placar." />
+  <style>
+    :root{
+      --bg1:#0b0f24; --bg2:#141a3b; --bg3:#1a2746;
+      --ink:#eaf1ff; --muted:#a6b2de; --line:rgba(255,255,255,.12);
+      --panel:rgba(255,255,255,.06);
+      --c1:#78ffd7; --c2:#7aa2ff; --c3:#ff89c0; --c4:#ffd36a; --c5:#9ef27f;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; color:var(--ink);
+      font: 400 16px/1.6 "Inter", system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background:
+        radial-gradient(1200px 800px at 20% 10%, #1c245a 0%, transparent 60%),
+        radial-gradient(1200px 900px at 85% -10%, #2b1558 0%, transparent 55%),
+        linear-gradient(135deg, var(--bg1), var(--bg2) 50%, var(--bg3));
+    }
+    .wrap{max-width:1100px; margin:0 auto; padding:28px 18px 60px}
+    header{display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+    .logo{width:56px; height:56px; border-radius:18px; background:
+      conic-gradient(from 0deg, var(--c3), var(--c2), var(--c1), var(--c4), var(--c5));
+      box-shadow:0 6px 24px rgba(0,0,0,.35); position:relative}
+    .logo::after{content:"\269B"; position:absolute; inset:0; display:grid; place-items:center; font-size:28px}
+    h1{margin:0; font-size:clamp(22px, 4vw, 36px)}
+    .sub{color:var(--muted); margin-top:-6px}
+
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border:1px solid var(--line); border-radius:22px; box-shadow:0 10px 40px rgba(0,0,0,.28);
+      padding:22px; backdrop-filter: blur(8px)}
+
+    .phases{display:grid; grid-template-columns:1fr; gap:12px}
+    @media(min-width:900px){ .phases{grid-template-columns:repeat(5,1fr)} }
+    .p-card{border:1px solid var(--line); background:var(--panel); border-radius:16px; padding:14px}
+    .p-title{font-weight:600; margin-bottom:6px}
+
+    .top{display:grid; grid-template-columns:1fr auto; gap:14px; align-items:center; margin:18px 0}
+    .progress{height:12px; background:rgba(255,255,255,.12); border-radius:999px; overflow:hidden}
+    .bar{height:100%; width:0%; background:linear-gradient(90deg, var(--c1), var(--c2), var(--c3), var(--c4), var(--c5)); transition:width .45s ease}
+    .pill{display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border:1px solid var(--line);
+      border-radius:999px; background:var(--panel)}
+
+    .phase-badge{display:inline-flex; align-items:center; gap:10px; padding:10px 14px; border-radius:12px;
+      border:1px solid var(--line); background:var(--panel); margin:8px 0}
+    .phase-dot{width:10px; height:10px; border-radius:50%}
+
+    .question{font-size:clamp(18px, 3.4vw, 24px); margin:10px 0 18px}
+    .grid{display:grid; grid-template-columns:1fr; gap:12px}
+    @media(min-width:780px){ .grid{grid-template-columns:1fr 1fr} }
+
+    .btn{border:1px solid var(--line); background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      padding:14px 16px; border-radius:14px; color:var(--ink); cursor:pointer; text-align:left; transition:transform .05s ease, box-shadow .2s;
+      position:relative; overflow:hidden}
+    .btn:hover{transform: translateY(-1px); box-shadow:0 6px 24px rgba(0,0,0,.25)}
+    .btn.correct{border-color: rgba(72,227,156,.7); box-shadow:0 0 0 2px rgba(72,227,156,.25) inset}
+    .btn.wrong{border-color: rgba(255,107,107,.7); box-shadow:0 0 0 2px rgba(255,107,107,.25) inset}
+    .btn.lock{opacity:.75; pointer-events:none}
+
+    .foot{display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between; align-items:center; margin-top:16px}
+    .cta{display:inline-flex; align-items:center; gap:10px; padding:12px 14px; border-radius:12px; border:1px solid var(--line);
+      background:linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); cursor:pointer}
+
+    .hidden{display:none}
+    .fade-in{animation:fade .4s ease}
+    @keyframes fade{from{opacity:0; transform: translateY(4px)} to{opacity:1; transform:none}}
+    .note{font-size:14px; color:var(--muted)}
+
+    #confetti{position:fixed; inset:0; pointer-events:none; z-index:3}
+    .trophies{display:flex; gap:14px; margin:18px 0}
+    .medal{width:64px; height:64px; border-radius:50%; display:grid; place-items:center; font-size:28px; border:2px solid var(--line);
+      background:radial-gradient(circle at 35% 35%, rgba(255,255,255,.35), rgba(255,255,255,0) 45%),
+                 linear-gradient(135deg, rgba(255,255,255,.25), rgba(255,255,255,.05));}
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <div class="wrap">
+    <header>
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>Quiz Vestibular — Óptica, Termodinâmica e Estática</h1>
+        <div class="sub">5 fases • 3º ano do Ensino Médio • foco vestibulares • feedback e confete 🎉</div>
+      </div>
+    </header>
+
+    <section id="intro" class="card fade-in">
+      <div class="phases">
+        <div class="p-card" style="border-color:rgba(120,255,215,.5)">
+          <div class="p-title">Fase 1 — Óptica: Reflexão (espelhos)</div>
+          <div class="note">Leis da reflexão, espelhos planos e esféricos.</div>
+        </div>
+        <div class="p-card" style="border-color:rgba(122,162,255,.55)">
+          <div class="p-title">Fase 2 — Óptica: Refração & Lentes</div>
+          <div class="note">Lei de Snell, TIR, lentes delgadas e dioptria.</div>
+        </div>
+        <div class="p-card" style="border-color:rgba(255,137,192,.55)">
+          <div class="p-title">Fase 3 — Termodinâmica: Leis & Processos</div>
+          <div class="note">1ª Lei, ciclos, trabalho em P×V, Carnot.</div>
+        </div>
+        <div class="p-card" style="border-color:rgba(255,211,106,.6)">
+          <div class="p-title">Fase 4 — Termologia & Gases</div>
+          <div class="note">Calor sensível/latente, misturas, gás ideal.</div>
+        </div>
+        <div class="p-card" style="border-color:rgba(158,242,127,.55)">
+          <div class="p-title">Fase 5 — Estática (Equilíbrio)</div>
+          <div class="note">Condições de equilíbrio, torque, atrito e alavancas.</div>
+        </div>
+      </div>
+      <div class="foot">
+        <button id="btnStart" class="cta">▶️ Começar</button>
+        <div class="note">Professor(a): a lista de questões está na constante <b>GAME</b>.</div>
+      </div>
+    </section>
+
+    <section id="game" class="card hidden">
+      <div class="top">
+        <div class="progress" aria-label="Progresso da fase"><div id="bar" class="bar"></div></div>
+        <div class="pill">Pontuação: <b><span id="score">0</span></b></div>
+      </div>
+
+      <div class="phase-badge" id="phaseBadge">
+        <div class="phase-dot" id="phaseDot" style="background:var(--c1)"></div>
+        <div><b id="phaseName">Fase 1</b> • <span id="qCount">1/5</span></div>
+      </div>
+
+      <div class="question" id="question">Pergunta</div>
+      <div class="grid" id="answers"></div>
+      <div class="foot">
+        <div class="note" id="feedback">&nbsp;</div>
+        <button class="cta" id="nextBtn">Próxima</button>
+      </div>
+    </section>
+
+    <section id="phaseEnd" class="card hidden">
+      <h2 id="phaseEndTitle">Fase concluída!</h2>
+      <p id="phaseEndText" class="note">Resumo da sua performance na fase.</p>
+      <div class="foot">
+        <button class="cta" id="toNextPhase">➡️ Próxima fase</button>
+        <button class="cta" id="retryPhase">⟲ Repetir fase</button>
+      </div>
+    </section>
+
+    <section id="final" class="card hidden">
+      <h2>Resultado final</h2>
+      <p class="note" id="finalText">Você terminou as 5 fases. Veja suas medalhas:</p>
+      <div class="trophies" id="trophies"></div>
+      <div class="foot">
+        <button class="cta" id="btnPrint">🖨️ Imprimir/Salvar PDF</button>
+        <button class="cta" id="btnRestart">⟲ Jogar de novo</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ============================
+    //  BANCO DE PERGUNTAS — 5 FASES
+    // ============================
+    const GAME = [
+      // FASE 1 — Óptica: Reflexão
+      {
+        name: 'Fase 1 — Óptica: Reflexão (espelhos)',
+        dot: getComputedStyle(document.documentElement).getPropertyValue('--c1').trim() || '#78ffd7',
+        questions: [
+          { q: 'Em um espelho plano, a imagem de um objeto se forma...',
+            a: ['Real e invertida', 'Virtual, direita e do mesmo tamanho', 'Virtual e maior', 'Real e maior'],
+            c: 1,
+            tip: 'No espelho plano, a imagem é virtual, direita e do mesmo tamanho, a mesma distância atrás do espelho.' },
+          { q: 'A lei da reflexão afirma que...',
+            a: ['i = r (ângulos de incidência e reflexão são iguais)', 'i > r sempre', 'i < r sempre', 'i + r = 180°'],
+            c: 0,
+            tip: 'Para superfícies espelhadas: ângulo de incidência = ângulo de reflexão.' },
+          { q: 'Dois espelhos planos formam 60° entre si. O número de imagens é:',
+            a: ['3', '4', '5', '6'],
+            c: 2,
+            tip: 'N = 360/θ − 1 (para 360/θ inteiro). Para 60°, N = 6 − 1 = 5.' },
+          { q: 'Em espelho côncavo com objeto além do centro (p > 2f), a imagem forma-se...',
+            a: ['Entre f e C, real, invertida e menor', 'No foco, real e maior', 'Atrás do espelho, virtual', 'No vértice, direita e igual'],
+            c: 0,
+            tip: 'Para p > 2f, a imagem fica entre f e C (menor e invertida).' },
+          { q: 'Para espelhos esféricos delgados, qual relação é válida?',
+            a: ['p = p’ + f', '1/f = 1/p + 1/p’', 'f = p + p’', 'p·p’ = f'],
+            c: 1,
+            tip: 'Equação dos espelhos: 1/f = 1/p + 1/p\' (convenções usuais).'},
+        ]
+      },
+      // FASE 2 — Óptica: Refração & Lentes
+      {
+        name: 'Fase 2 — Óptica: Refração & Lentes',
+        dot: getComputedStyle(document.documentElement).getPropertyValue('--c2').trim() || '#7aa2ff',
+        questions: [
+          { q: 'A lei de Snell para refração é:',
+            a: ['n = c/v', 'n₁·senθ₁ = n₂·senθ₂', 'i = r', 'P = 1/f'],
+            c: 1,
+            tip: 'Snell: n₁ senθ₁ = n₂ senθ₂.' },
+          { q: 'A reflexão interna total ocorre quando...',
+            a: ['n₁ < n₂ e θ₁ > θc', 'n₁ > n₂ e θ₁ > θc', 'n₁ > n₂ e θ₁ < θc', 'n₁ = n₂'],
+            c: 1,
+            tip: 'É necessário ir de meio mais refringente para menos (n₁ > n₂) e ângulo acima do crítico.' },
+          { q: 'Uma lente convergente com objeto além do foco (p > f) forma imagem...',
+            a: ['Real e invertida', 'Virtual e invertida', 'Virtual e direita', 'Real e direita'],
+            c: 0,
+            tip: 'Lente convergente: para p > f, imagem real e invertida; para p < f, virtual e direita.' },
+          { q: 'A vergência de uma lente delgada é dada por:',
+            a: ['P = 1/f (em dioptrias)', 'P = f (em dioptrias)', 'P = f²', 'P = 1/n'],
+            c: 0,
+            tip: 'P (D) = 1/f (m). Ex.: f = 0,5 m ⇒ P = 2 D.' },
+          { q: 'Uma lupa (lente convergente) com objeto a menos de f produz imagem...',
+            a: ['Real e invertida', 'Virtual, maior e direita', 'Virtual e menor', 'Real e direita'],
+            c: 1,
+            tip: 'Condição de lupa: p < f ⇒ imagem virtual, ampliada e direita.' },
+        ]
+      },
+      // FASE 3 — Termodinâmica: Leis & Processos
+      {
+        name: 'Fase 3 — Termodinâmica: Leis & Processos',
+        dot: getComputedStyle(document.documentElement).getPropertyValue('--c3').trim() || '#ff89c0',
+        questions: [
+          { q: 'A 1ª Lei da Termodinâmica, no sinal mais comum em Física, é:',
+            a: ['ΔU = Q + W (W feito pelo sistema)', 'ΔU = Q − W (W feito pelo sistema)', 'ΔU = −Q + W', 'ΔU = W − Q'],
+            c: 1,
+            tip: 'Usaremos ΔU = Q − W (W > 0 quando o sistema realiza trabalho).'},
+          { q: 'Em processo isocórico (volume constante):',
+            a: ['W = 0', 'Q = 0', 'ΔU = 0', 'P = 0'],
+            c: 0,
+            tip: 'Sem variação de volume não há trabalho (W = ∫PdV = 0).'},
+          { q: 'No gráfico P×V, a área sob a curva entre estados corresponde a:',
+            a: ['Calor trocado (Q)', 'Variação de energia interna (ΔU)', 'Trabalho (W)', 'Temperatura absoluta (T)'],
+            c: 2,
+            tip: 'A área em P×V fornece o trabalho termodinâmico.' },
+          { q: 'A eficiência de um motor de Carnot é:',
+            a: ['η = 1 − Tc/Th', 'η = Th/Tc', 'η = Qc/Qh', 'η = W·Qh'],
+            c: 0,
+            tip: 'Carnot: η = 1 − Tc/Th (temperaturas em Kelvin).'},
+          { q: 'Num processo isotérmico ideal (gás ideal):',
+            a: ['ΔU = 0', 'Q = 0', 'W = 0', 'P = constante'],
+            c: 0,
+            tip: 'Para gás ideal, U depende apenas de T; isotérmico ⇒ ΔT = 0 ⇒ ΔU = 0.' },
+        ]
+      },
+      // FASE 4 — Termologia & Gases
+      {
+        name: 'Fase 4 — Termologia & Gases',
+        dot: getComputedStyle(document.documentElement).getPropertyValue('--c4').trim() || '#ffd36a',
+        questions: [
+          { q: 'O calor sensível é calculado por:',
+            a: ['Q = m·c·ΔT', 'Q = m·L', 'Q = P·ΔV', 'Q = n·R·T'],
+            c: 0,
+            tip: 'Aquecimento/resfriamento sem mudança de fase: Q = m c ΔT.' },
+          { q: 'Na mistura térmica sem perdas: ',
+            a: ['Qperdido + Qganho = 0', 'Qperdido = Qganho + W', 'Q = 0 sempre', 'ΔU = 0 sempre'],
+            c: 0,
+            tip: 'Conservação de energia: o calor cedido = calor recebido (sinais opostos).'},
+          { q: 'O calor latente de mudança de fase é dado por:',
+            a: ['Q = m·L', 'Q = m·c·ΔT', 'Q = m·g·h', 'Q = n·R·T'],
+            c: 0,
+            tip: 'Durante a mudança de fase (sem ΔT): Q = m L.' },
+          { q: 'Em um gás ideal a temperatura constante (processo isotérmico), se a pressão dobra, o volume:',
+            a: ['Dobra', 'Triplica', 'Diminui à metade', 'Não muda'],
+            c: 2,
+            tip: 'Lei de Boyle: P·V = constante (T constante).'},
+          { q: 'Para gases ideais, a energia cinética média molecular é proporcional a:',
+            a: ['Pressão', 'Volume', 'Temperatura absoluta', 'Número de mols'],
+            c: 2,
+            tip: '⟨Ec⟩ ∝ T (Kelvin).'},
+        ]
+      },
+      // FASE 5 — Estática (Equilíbrio)
+      {
+        name: 'Fase 5 — Estática (Equilíbrio)',
+        dot: getComputedStyle(document.documentElement).getPropertyValue('--c5').trim() || '#9ef27f',
+        questions: [
+          { q: 'Condições de equilíbrio estático para um corpo rígido:',
+            a: ['ΣF = 0 e Στ = 0', 'ΣF = mg e Στ = 0', 'ΣF = 0 e Στ = mg·r', 'ΣF = Στ'],
+            c: 0,
+            tip: 'Equilíbrio translacional e rotacional: forças e torques resultantes nulos.' },
+          { q: 'O torque (momento) de uma força é dado por:',
+            a: ['τ = m·g', 'τ = r·F·senθ', 'τ = F/Δt', 'τ = P·ΔV'],
+            c: 1,
+            tip: 'τ = r F senθ, onde r é o braço da alavanca.' },
+          { q: 'Por que a porta abre mais facilmente pela extremidade longe da dobradiça?',
+            a: ['A força é menor porque r é menor', 'O torque aumenta pois r é maior', 'A massa da porta diminui', 'O atrito zera'],
+            c: 1,
+            tip: 'Maior braço (r) ⇒ maior torque para a mesma força.' },
+          { q: 'O atrito que impede o início do movimento é o:',
+            a: ['Atrito cinético', 'Atrito viscoso', 'Atrito estático', 'Atrito de rolamento'],
+            c: 2,
+            tip: 'Atrito estático tem valor máximo Fₑ, max = μₛ·N.' },
+          { q: 'Numa alavanca de apoio fixo, para reduzir a força necessária deve-se:',
+            a: ['Diminuir o braço da força', 'Aumentar o braço da força', 'Aumentar o braço da resistência', 'Aumentar o peso aplicado'],
+            c: 1,
+            tip: 'Vantagem mecânica: aumentar o braço da força reduz o esforço.' },
+        ]
+      }
+    ];
+
+    // =============
+    // ESTADO & UI
+    // =============
+    const el = (s)=>document.querySelector(s);
+    const intro = el('#intro');
+    const game  = el('#game');
+    const phaseEnd = el('#phaseEnd');
+    const finalSc = el('#final');
+
+    const bar = el('#bar');
+    const scoreEl = el('#score');
+    const phaseDot = el('#phaseDot');
+    const phaseName = el('#phaseName');
+    const qCount = el('#qCount');
+    const questionEl = el('#question');
+    const answersEl = el('#answers');
+    const feedbackEl = el('#feedback');
+    const nextBtn = el('#nextBtn');
+    const phaseEndTitle = el('#phaseEndTitle');
+    const phaseEndText  = el('#phaseEndText');
+    const finalText = el('#finalText');
+    const trophies = el('#trophies');
+
+    let state = { phase:0, q:0, score:0, rightInPhase:0, answers:[] };
+
+    // ======
+    // CONFETE
+    // ======
+    const cnf = document.getElementById('confetti');
+    const ctx = cnf.getContext('2d');
+    let pieces = [];
+    function resize(){ cnf.width = innerWidth; cnf.height = innerHeight; }
+    addEventListener('resize', resize); resize();
+    function shootConfetti(n=160){
+      for(let i=0;i<n;i++){
+        pieces.push({
+          x: Math.random()*cnf.width,
+          y: -20 - Math.random()*40,
+          vy: 2 + Math.random()*3,
+          vx: (Math.random()-0.5)*2.2,
+          r: 4 + Math.random()*6,
+          a: Math.random()*Math.PI,
+          col: [ '#78ffd7','#7aa2ff','#ff89c0','#ffd36a','#9ef27f' ][i%5]
+        });
+      }
+    }
+    (function tick(){
+      ctx.clearRect(0,0,cnf.width,cnf.height);
+      for(const p of pieces){
+        p.y += p.vy; p.x += p.vx; p.a += 0.08;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.sin(p.a));
+        ctx.fillStyle = p.col; ctx.fillRect(-p.r*0.6, -p.r*0.6, p.r, p.r);
+        ctx.restore();
+      }
+      pieces = pieces.filter(p=> p.y < cnf.height + 30);
+      requestAnimationFrame(tick);
+    })();
+
+    // ==========
+    // RENDER
+    // ==========
+    function start(){
+      state = { phase:0, q:0, score:0, rightInPhase:0, answers:[] };
+      intro.classList.add('hidden');
+      phaseEnd.classList.add('hidden');
+      finalSc.classList.add('hidden');
+      game.classList.remove('hidden');
+      renderQuestion();
+    }
+
+    function renderQuestion(){
+      const P = GAME[state.phase];
+      const Q = P.questions[state.q];
+      phaseDot.style.background = P.dot;
+      phaseName.textContent = P.name;
+      qCount.textContent = `${state.q+1}/${P.questions.length}`;
+      bar.style.width = `${(state.q)/(P.questions.length)*100}%`;
+      questionEl.textContent = Q.q;
+      answersEl.innerHTML = '';
+      feedbackEl.textContent = '\u00A0';
+      nextBtn.classList.add('hidden');
+      Q.a.forEach((txt, i)=>{
+        const b = document.createElement('button');
+        b.className = 'btn fade-in';
+        b.innerHTML = `<b>${String.fromCharCode(65+i)}.</b> ${txt}`;
+        b.onclick = ()=> choose(i);
+        answersEl.appendChild(b);
+      });
+    }
+
+    function choose(i){
+      const P = GAME[state.phase];
+      const Q = P.questions[state.q];
+      const nodes = [...answersEl.querySelectorAll('.btn')];
+      nodes.forEach(n=>n.classList.add('lock'));
+      const ok = (i === Q.c);
+      nodes[i].classList.add(ok ? 'correct':'wrong');
+      nodes[Q.c].classList.add('correct');
+      feedbackEl.innerHTML = ok ? `✅ Correto! <i>${Q.tip}</i>` : `❌ Revise: <i>${Q.tip}</i>`;
+      if(ok){ state.score += 10; state.rightInPhase += 1; scoreEl.textContent = state.score; }
+      state.answers.push({phase:state.phase, q:state.q, ok});
+      nextBtn.classList.remove('hidden');
+      bar.style.width = `${(state.q+1)/(P.questions.length)*100}%`;
+    }
+
+    function next(){
+      const P = GAME[state.phase];
+      if(state.q < P.questions.length - 1){ state.q++; renderQuestion(); return; }
+      // fim da fase
+      game.classList.add('hidden');
+      phaseEnd.classList.remove('hidden');
+      const ac = state.rightInPhase, tot = P.questions.length;
+      phaseEndTitle.textContent = 'Fase concluída!';
+      phaseEndText.innerHTML = `Você acertou <b>${ac}</b> de <b>${tot}</b> em <b>${P.name}</b>.`;
+      shootConfetti(180);
+    }
+
+    function toNextPhase(){
+      state.phase++; state.q = 0; state.rightInPhase = 0;
+      if(state.phase >= GAME.length){ phaseEnd.classList.add('hidden'); renderFinal(); return; }
+      phaseEnd.classList.add('hidden');
+      game.classList.remove('hidden');
+      renderQuestion();
+    }
+
+    function retryPhase(){
+      state.q = 0; state.rightInPhase = 0;
+      state.answers = state.answers.filter(x=>x.phase !== state.phase);
+      phaseEnd.classList.add('hidden');
+      game.classList.remove('hidden');
+      renderQuestion();
+    }
+
+    function renderFinal(){
+      finalSc.classList.remove('hidden');
+      const total = GAME.reduce((s,p)=>s+p.questions.length,0);
+      const acertos = state.answers.filter(a=>a.ok).length;
+      const pct = Math.round(100*acertos/total);
+      finalText.innerHTML = `Acertos: <b>${acertos}</b> de <b>${total}</b> (💯 ${pct}%).`;
+      trophies.innerHTML = '';
+      const estrelas = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0;
+      for(let i=0;i<3;i++){
+        const m = document.createElement('div');
+        m.className = 'medal';
+        m.style.borderColor = i < estrelas ? 'rgba(255,255,255,.75)' : 'var(--line)';
+        m.innerText = i < estrelas ? '⭐' : '☆';
+        trophies.appendChild(m);
+      }
+      shootConfetti(240);
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    // HOOKS
+    el('#btnStart').addEventListener('click', start);
+    el('#nextBtn').addEventListener('click', next);
+    el('#toNextPhase').addEventListener('click', toNextPhase);
+    el('#retryPhase').addEventListener('click', retryPhase);
+    el('#btnPrint').addEventListener('click', ()=> window.print());
+    el('#btnRestart').addEventListener('click', ()=>{ intro.classList.remove('hidden'); game.classList.add('hidden'); phaseEnd.classList.add('hidden'); finalSc.classList.add('hidden'); });
+  </script>
+</body>
+</html>
